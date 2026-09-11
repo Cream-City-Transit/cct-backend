@@ -1,0 +1,24 @@
+{
+	"updaters": [
+		{
+			"type": "real-time-alerts",
+			"feedId": "mcts",
+			"url": "https://realtime.ridemcts.com/gtfsrt/alerts"
+		},
+		{
+			"type": "stop-time-updater",
+			"feedId": "mcts",
+			"url": "https://realtime.ridemcts.com/gtfsrt/trips"
+		},
+		{
+			"type": "vehicle-positions",
+			"feedId": "mcts",
+			"url": "https://realtime.ridemcts.com/gtfsrt/vehicles"
+		},
+		{
+			"type": "vehicle-rental",
+			"sourceType": "gbfs",
+			"url": "https://gbfs.bcycle.com/bcycle_bublr/gbfs.json"
+		}
+	]
+}
