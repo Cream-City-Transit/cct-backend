@@ -1,5 +1,5 @@
-FROM docker.io/opentripplanner/opentripplanner:latest
+FROM docker.io/opentripplanner/opentripplanner:2.10.0
 
-# OSM Data: https://slice.openstreetmap.us/files/93765dd8-09eb-403c-b9cc-25331632421e.osm.pbf
-# MCTS Schedule: https://kamino.mcts.org/gtfs/google_transit.zip
-# Hop Schedule: https://thehopmke.transloc.com/Secure/Admin/Reports/GTFSDownload.aspx
+# OSM Data: https://download.geofabrik.de/north-america/us/wisconsin.html
+# MCTS Schedule: https://www.transit.land/feeds/f-dp9-milwaukeecountytransitsystem
+# Hop Schedule: https://www.transit.land/feeds/f-the~hop~mke

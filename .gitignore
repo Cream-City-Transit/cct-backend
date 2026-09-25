@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.idea/
+otp/graph.obj
+otp/hop-gtfs.zip
+otp/mcts-gtfs.zip
+otp/wisconsin-260923.osm.pbf
