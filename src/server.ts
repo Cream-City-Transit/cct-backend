@@ -3,6 +3,8 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 
+import polyline from "@mapbox/polyline";
+
 const app = express();
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -10,6 +12,17 @@ const PORT = Number(process.env.PORT ?? 3000);
 const OTP_URL =
     process.env.OTP_URL ??
     "http://localhost:8080/otp/gtfs/v1";
+
+type RoutePoint =
+{
+    lat: number;
+    lon: number;
+};
+
+function decodeGeometry(encoded: string): RoutePoint[]
+{
+    return polyline.decode(encoded).map(([lat,lon]) => ({lat,lon}));
+}
 
 app.use(cors());
 app.use(express.json());
@@ -197,9 +210,61 @@ app.post("/api/routes", async (req, res) => {
 
             return;
         }
-        //This returns the pure planConnection response.
-        //No Parsing is done yet
-        res.json(otpData);
+
+        const data = otpData as any;
+
+        const planConnection = data.data?.planConnection;
+
+        if(!planConnection)
+        {
+            res.status(502).json({error: "OTP did not return PlanConnection"});
+            return;
+        }
+
+        if(Array.isArray(planConnection.routingErrors) && planConnection.routingErrors.length > 0)
+        {
+            res.status(400).json({Error: "OTP did generate a route", routingErrors: planConnection.routingErrors});
+            return;
+        }
+
+        const routes: RoutePoint[] =
+            planConnection.edges.map((edge: any) =>
+            {
+                const itinerary = edge.node;
+
+                return{
+                    duration: itinerary.duration,
+                    start: itinerary.start,
+                    end: itinerary.end,
+
+                    legs: itinerary.legs.map((leg: any) => ({
+                        mode: leg.mode,
+                        duration: leg.duration,
+                        distance: leg.distance,
+
+                        from:{
+                            name: leg.from.name,
+                            lat: leg.from.lat,
+                            lon: leg.from.lon,
+                        },
+
+                        to: {
+                            name: leg.to.name,
+                            lat: leg.to.lat,
+                            lon: leg.to.lon,
+                        },
+
+                        route: leg.route ?{
+                            shortName: leg.route.shortName,
+                            longName: leg.route.longName,
+                        } : null,
+
+                        geometry: leg.legGeometry?.points ? decodeGeometry(leg.legGeometry.points) : []
+                    }))
+                };
+            });
+
+        res.json(routes);
     }
     catch (error) {
         console.error("Could not contact OTP:", error);
