@@ -160,6 +160,11 @@ app.post("/api/routes", async (req, res) => {
                             mode
                             duration
                             distance
+                            
+                            agency {
+                                gtfsId
+                                name
+                            }
 
                             from {
                                 name
@@ -236,7 +241,14 @@ app.post("/api/routes", async (req, res) => {
     const otpPreferences = hasTransit ? {
         transit : {
             filters: [{include: transitSelectors}]
-        }
+        },
+
+        street: {
+            walk: {
+                reluctance: 4.0
+            }
+        },
+
     } : undefined;
 
     //Converts the coordinates into an object OTP will accept
@@ -348,6 +360,12 @@ app.post("/api/routes", async (req, res) => {
                         mode: leg.mode,
                         duration: leg.duration,
                         distance: leg.distance,
+
+                        agency: leg.agency? {
+                            gtfsId: leg.agency.gtfsId,
+                            name: leg.agency.name
+                        }
+                        : null,
 
                         from:{
                             name: leg.from.name,
