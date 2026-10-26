@@ -20,18 +20,5 @@
 			"sourceType": "gbfs",
 			"url": "https://gbfs.bcycle.com/bcycle_bublr/gbfs.json"
 		}
-	],
-
-	"transitFeeds": [
-		{
-			"type": "gtfs",
-			"feedId": "mcts",
-			"source": "mcts-gtfs.zip"
-		},
-		{
-			"type": "gtfs",
-			"feedId": "hop",
-			"source": "hop-gtfs.zip"
-		}
 	]
 }

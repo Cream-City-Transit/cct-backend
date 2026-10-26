@@ -28,7 +28,7 @@ async function runOTP():Promise<void>
 
     const dockerArgs = ["run", "--rm", "-i", "-t","-p", "8080:8080", "-e",
         `JAVA_TOOL_OPTIONS=${OTP_RUN_MEMORY}`, "-v",
-        `${OTP_DIRECTORY}:/var/opentripplanner`, OTP_IMAGE, "--load", "--serve"];
+        `${OTP_DIRECTORY}:/var/opentripplanner:Z`, OTP_IMAGE, "--load", "--serve"];
 
 
     console.log("OTP IMAGE: " + OTP_IMAGE);
@@ -62,3 +62,4 @@ runOTP().catch((error:unknown) =>
     console.error("Failed to start OpenTripPlanner: " + error);
     process.exitCode = 1;
 });
+

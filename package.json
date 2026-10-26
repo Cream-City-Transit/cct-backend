@@ -8,7 +8,7 @@
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc",
-    "start": "node dist/server.js",
+    "start": "node dist/src/server.js",
     "otp:update": "tsx scripts/updateGTFS.ts",
     "otp:run": "tsx scripts/runOTP.ts"
   },
