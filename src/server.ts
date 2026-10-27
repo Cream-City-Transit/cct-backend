@@ -28,11 +28,11 @@ type TransitSelector =
 const serviceFilters: Record<string, TransitSelector> =
     {
     "MCTS": {
-        agencies: ["2:MCTS"]
+        agencies: ["mcts:MCTS"]
     },
 
     "The Hop": {
-        agencies: ["1:1292"]
+        agencies: ["hop:1292"]
     },
 
     "Prowl Line": {
