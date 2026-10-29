@@ -6,3 +6,5 @@ otp/graph.obj
 otp/hop-gtfs.zip
 otp/mcts-gtfs.zip
 otp/wisconsin-260923.osm.pbf
+package-lock.json
+otp/wisconsin-261001.osm.pbf
