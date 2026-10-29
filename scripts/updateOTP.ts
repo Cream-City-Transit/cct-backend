@@ -61,7 +61,7 @@ export async function buildOTPGraph(): Promise<void>
     await gtfsExists();
 
     const dockerArgs = ["run", "--rm", "-e", `JAVA_TOOL_OPTIONS=${OTP_BUILD_MEMORY}`, "-v",
-    `${OTP_DIRECTORY}:/var/opentripplanner`, OTP_IMAGE, "--build", "--save"];
+    `${OTP_DIRECTORY}:/var/opentripplanner:Z`, OTP_IMAGE, "--build", "--save"];
 
     console.log("\nStarting OTP Graph build...");
 

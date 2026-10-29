@@ -1,0 +1,15 @@
+{
+	"transitFeeds": [
+			{
+				"type": "gtfs",
+				"feedId": "mcts",
+				"source": "mcts-gtfs.zip"
+			},
+			{
+				"type": "gtfs",
+				"feedId": "hop",
+				"source": "hop-gtfs.zip"
+			}
+		]
+}
+
