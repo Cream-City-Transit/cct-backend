@@ -6,6 +6,8 @@ import path from "node:path";
 
 import {graphExists, buildOTPGraph} from "./updateOTP.js";
 
+import {Readable} from "node:stream";
+
 const MCTS_GTFS_URL = "https://kamino.mcts.org/gtfs/google_transit.zip";
 
 const HOP_GTFS_URL = "https://thehopmke.transloc.com/Secure/Admin/Reports/GTFSDownload.aspx";
@@ -15,6 +17,8 @@ const OTP_DIRECTORY = path.join(process.cwd(), "otp");
 const MCTS_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "mcts-gtfs.zip");
 
 const HOP_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "hop-gtfs.zip");
+
+export const STOPS_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "stops.json");
 
 function hash(data: Buffer): string
 {
@@ -67,7 +71,6 @@ async function updateGtfsFeed(name: string, url: string, destination: string): P
         }
     }
 
-
     const tempFile = destination + ".tmp"
 
     await writeFile(tempFile, downloaded);
@@ -80,6 +83,51 @@ async function updateGtfsFeed(name: string, url: string, destination: string): P
     console.log(name + ": Name change successful")
 
     return true;
+}
+
+async function convertGTFStoJson():Promise<void>{
+    const csv = require('csv-parser');
+    const AdmZip = require("adm-zip");
+    const hopZip = new AdmZip("./otp/hop-gtfs.zip");
+    const mctsZip = new AdmZip("./otp/mcts-gtfs.zip");
+    const hopFile = hopZip.getEntry("stops.txt");
+    const mctsFile = mctsZip.getEntry("stops.txt");
+    const csvHopBuffer = hopZip.readFile(hopFile)
+    const csvMCTSBuffer = hopZip.readFile(mctsFile)
+    const stops : string[] = [];
+
+    Readable.from(csvHopBuffer.toString('utf-8'))
+        .pipe(csv([
+            'stop_id',
+            'stop_code',
+            'stop_name',
+            'stop_desc',
+            'stop_lat',
+            'stop_lon',
+            'stop_url',
+            'location_type',
+            'parent_station']))
+        .on('data', (data: string): number => stops.push(data))
+        .on('end', () => {})
+        .on('error', (error: Error) => console.log(error));
+
+    Readable.from(csvMCTSBuffer.toString('utf-8'))
+        .pipe(csv([
+            'stop_lat',
+            'stop_code',
+            'stop_lon',
+            'timepoint',
+            'stop_url',
+            'stop_id',
+            'stop_desc',
+            'stop_name',
+            'location_type',
+            'zone_id']))
+        .on('data', (data: string): number => stops.push(data))
+        .on('end', async () => {
+            const stopsJSON = JSON.stringify(stops);
+            await writeFile(STOPS_OUTPUT_DIRECTORY, stopsJSON);})
+        .on('error', (error: Error) => console.log(error));
 }
 
 async function main()
@@ -105,6 +153,7 @@ async function main()
         console.log("OTP Graph building...");
 
         await buildOTPGraph();
+        await convertGTFStoJson();
 
         console.log("\n GTFS update and Graph build successful!");
     }
