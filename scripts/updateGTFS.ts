@@ -1,6 +1,4 @@
-import {mkdir, writeFile, readFile, rename, rm} from "node:fs/promises";
-
-import {createHash} from "node:crypto";
+import {mkdir, writeFile, readFile, rename, rm, stat, utimes} from "node:fs/promises";
 
 import path from "node:path";
 
@@ -30,67 +28,50 @@ const HOP_GTFS_PATH = path.join(OTP_DIRECTORY, "hop-gtfs.zip");
 
 export const STOPS_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "stops.json");
 
-/*function hash(data: Buffer): string
-{
-    return createHash("sha256").update(data).digest("hex");
-
+async function getLastModified(filename: string): Promise<Date | null> {
+    try {
+        return (await stat(filename)).mtime;
+    } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
+        else throw e;
+    }
 }
-
-async function readExistingGTFS(filename : string): Promise<Buffer | null>
-{
-    try
-    {
-        return await readFile(filename);
-    }
-    catch(e)
-    {
-        const fileError = e as NodeJS.ErrnoException;
-
-        if (fileError.code === "ENOENT")
-            return null;
-
-        throw e;
-    }
-}*/
 
 async function updateGtfsFeed(name: string, url: string, destination: string): Promise<Boolean>
 {
-    console.log("Checking " + name + "...\n");
+    console.log(`Checking ${name}...\n`);
+
+    const head = await fetch(url, { method: "HEAD" });
+
+    if (!head.ok) throw new Error(`${name} HEAD failed: ${head.status} ${head.statusText}`);
+
+    // seems like the hop data lacks Last-Modified, download it at most once a week instead
+    const lastModified = head.headers.get("Last-Modified");
+    const newModified = new Date(lastModified ?? Date.now() - 604800000);
+    const existingModified = await getLastModified(destination);
+
+    if (existingModified !== null && existingModified.getTime() >= newModified.getTime()) {
+        console.log(`${name}: No changes needed`);
+        return false;
+    }
 
     const response = await fetch(url);
 
-    if(!response.ok)
-    {
-        throw new Error(name + " download failed: " + response.status + " " + response.statusText);
-    }
+    if(!response.ok) throw new Error(`${name} download failed: ${response.status} ${response.statusText}`);
 
     const Arraybuffer = await response.arrayBuffer();
     const downloaded = Buffer.from(Arraybuffer);
 
-    /*const existingGtfs = await readExistingGTFS(destination);
-
-    if(existingGtfs !== null)
-    {
-        const existingHash = hash(existingGtfs);
-        const downloadedHash = hash(downloaded);
-
-        if(existingHash === downloadedHash)
-        {
-            console.log(name + ": No changes needed");
-            return false;
-        }
-    }*/
-
-    const tempFile = destination + ".tmp"
+    const tempFile = `${destination}.tmp`;
 
     await writeFile(tempFile, downloaded);
 
     //force: true, makes it work even if there is no file
     await rm(destination, {force: true});
-
     await rename(tempFile, destination);
+    if (lastModified !== null) await utimes(destination, newModified, newModified); // don't backdate hop data
 
-    console.log(name + ": Name change successful")
+    console.log(`${name}: Name change successful`);
 
     return true;
 }
@@ -99,7 +80,9 @@ async function fixGTFSErrors(): Promise<void> {
     const ROUTES_PATH = "routes.txt";
 
     const hopZip = new AdmZip(HOP_GTFS_PATH);
+    const hopMtime = await getLastModified(HOP_GTFS_PATH) ?? new Date();
     const mctsZip = new AdmZip(MCTS_GTFS_PATH);
+    const mctsMtime = await getLastModified(MCTS_GTFS_PATH) ?? new Date();
 
     // hop incorrectly categorized as bus
     const hopRoutesFixed = await text(
@@ -119,7 +102,10 @@ async function fixGTFSErrors(): Promise<void> {
             }))
     );
     hopZip.updateFile(ROUTES_PATH, Buffer.from(hopRoutesFixed));
+    // ideally this would use writeZipPromise, but it seems to be broken ("Invalid LOC header")
     hopZip.writeZip();
+    await utimes(HOP_GTFS_PATH, hopMtime, hopMtime);
+    console.log("GTFS errors corrected");
 }
 
 async function convertGTFStoJson():Promise<void>{
