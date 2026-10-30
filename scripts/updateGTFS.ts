@@ -8,19 +8,29 @@ import {graphExists, buildOTPGraph} from "./updateOTP.js";
 
 import {Readable} from "node:stream";
 
+import AdmZip from "adm-zip";
+
+import csv from "csv-parser";
+
+import {parse} from "csv-parse";
+import {transform} from "stream-transform";
+import {stringify} from "csv-stringify";
+
+import {text} from "node:stream/consumers";
+
 const MCTS_GTFS_URL = "https://kamino.mcts.org/gtfs/google_transit.zip";
 
 const HOP_GTFS_URL = "https://thehopmke.transloc.com/Secure/Admin/Reports/GTFSDownload.aspx";
 
 const OTP_DIRECTORY = path.join(process.cwd(), "otp");
 
-const MCTS_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "mcts-gtfs.zip");
+const MCTS_GTFS_PATH = path.join(OTP_DIRECTORY, "mcts-gtfs.zip");
 
-const HOP_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "hop-gtfs.zip");
+const HOP_GTFS_PATH = path.join(OTP_DIRECTORY, "hop-gtfs.zip");
 
 export const STOPS_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "stops.json");
 
-function hash(data: Buffer): string
+/*function hash(data: Buffer): string
 {
     return createHash("sha256").update(data).digest("hex");
 
@@ -41,7 +51,7 @@ async function readExistingGTFS(filename : string): Promise<Buffer | null>
 
         throw e;
     }
-}
+}*/
 
 async function updateGtfsFeed(name: string, url: string, destination: string): Promise<Boolean>
 {
@@ -57,7 +67,7 @@ async function updateGtfsFeed(name: string, url: string, destination: string): P
     const Arraybuffer = await response.arrayBuffer();
     const downloaded = Buffer.from(Arraybuffer);
 
-    const existingGtfs = await readExistingGTFS(destination);
+    /*const existingGtfs = await readExistingGTFS(destination);
 
     if(existingGtfs !== null)
     {
@@ -69,7 +79,7 @@ async function updateGtfsFeed(name: string, url: string, destination: string): P
             console.log(name + ": No changes needed");
             return false;
         }
-    }
+    }*/
 
     const tempFile = destination + ".tmp"
 
@@ -85,18 +95,43 @@ async function updateGtfsFeed(name: string, url: string, destination: string): P
     return true;
 }
 
+async function fixGTFSErrors(): Promise<void> {
+    const ROUTES_PATH = "routes.txt";
+
+    const hopZip = new AdmZip(HOP_GTFS_PATH);
+    const mctsZip = new AdmZip(MCTS_GTFS_PATH);
+
+    // hop incorrectly categorized as bus
+    const hopRoutesFixed = await text(
+        Readable.from(hopZip.readAsText(ROUTES_PATH))
+            .pipe(parse({
+                cast: true,
+                columns: true
+            }))
+            .pipe(transform((row) => {
+                if (row !== null && typeof row === "object" && "route_type" in row && row.route_type === 3) {
+                    row.route_type = 0;
+                }
+                return row;
+            }))
+            .pipe(stringify({
+                header: true
+            }))
+    );
+    hopZip.updateFile(ROUTES_PATH, Buffer.from(hopRoutesFixed));
+    hopZip.writeZip();
+}
+
 async function convertGTFStoJson():Promise<void>{
-    const csv = require('csv-parser');
-    const AdmZip = require("adm-zip");
-    const hopZip = new AdmZip("./otp/hop-gtfs.zip");
-    const mctsZip = new AdmZip("./otp/mcts-gtfs.zip");
-    const hopFile = hopZip.getEntry("stops.txt");
-    const mctsFile = mctsZip.getEntry("stops.txt");
-    const csvHopBuffer = hopZip.readFile(hopFile)
-    const csvMCTSBuffer = hopZip.readFile(mctsFile)
+    const STOPS_PATH = "stops.txt";
+
+    const hopZip = new AdmZip(HOP_GTFS_PATH);
+    const mctsZip = new AdmZip(MCTS_GTFS_PATH);
+
     const stops : string[] = [];
 
-    Readable.from(csvHopBuffer.toString('utf-8'))
+    // TODO: update this to use csv-parse instead of csv-parser
+    Readable.from(hopZip.readAsText(STOPS_PATH))
         .pipe(csv([
             'stop_id',
             'stop_code',
@@ -111,7 +146,7 @@ async function convertGTFStoJson():Promise<void>{
         .on('end', () => {})
         .on('error', (error: Error) => console.log(error));
 
-    Readable.from(csvMCTSBuffer.toString('utf-8'))
+    Readable.from(mctsZip.readAsText(STOPS_PATH))
         .pipe(csv([
             'stop_lat',
             'stop_code',
@@ -136,9 +171,9 @@ async function main()
 
     await mkdir(OTP_DIRECTORY, { recursive: true });
 
-    const mctsChanged = await updateGtfsFeed("MCTS GTFS", MCTS_GTFS_URL, MCTS_OUTPUT_DIRECTORY);
+    const mctsChanged = await updateGtfsFeed("MCTS GTFS", MCTS_GTFS_URL, MCTS_GTFS_PATH);
 
-    const hopChanged = await updateGtfsFeed("HOP GTFS", HOP_GTFS_URL, HOP_OUTPUT_DIRECTORY);
+    const hopChanged = await updateGtfsFeed("HOP GTFS", HOP_GTFS_URL, HOP_GTFS_PATH);
 
     const graphIsReal = await graphExists();
 
@@ -150,6 +185,9 @@ async function main()
             console.log("One or more gtfs feeds updated");
         if(!graphIsReal)
             console.log("Graph does not exist yet");
+
+        await fixGTFSErrors();
+
         console.log("OTP Graph building...");
 
         await buildOTPGraph();

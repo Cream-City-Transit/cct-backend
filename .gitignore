@@ -2,10 +2,10 @@ node_modules/
 dist/
 .env
 .idea/
-otp/*.obj
-otp/*.zip
-otp/*.pbf
+/otp/*.obj
+/otp/*.zip
+/otp/*.pbf
+/otp/*.json
 
 package-lock.json
-otp/wisconsin-261001.osm.pbf
 .DS_Store
