@@ -8,3 +8,4 @@ otp/*.pbf
 
 package-lock.json
 otp/wisconsin-261001.osm.pbf
+.DS_Store
