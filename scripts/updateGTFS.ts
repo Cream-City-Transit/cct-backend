@@ -109,41 +109,30 @@ async function fixGTFSErrors(): Promise<void> {
 }
 
 async function convertGTFStoJson():Promise<void>{
-    const STOPS_PATH = "stops.txt";
-
-    const hopZip = new AdmZip(HOP_GTFS_PATH);
-    const mctsZip = new AdmZip(MCTS_GTFS_PATH);
-
+    const csv = require('csv-parser');
+    const AdmZip = require("adm-zip");
+    const hopZip = new AdmZip("./otp/hop-gtfs.zip");
+    const mctsZip = new AdmZip("./otp/mcts-gtfs.zip");
+    const hopFile = hopZip.getEntry("stops.txt");
+    const mctsFile = mctsZip.getEntry("stops.txt");
+    const csvHopBuffer = hopZip.readFile(hopFile);
+    const csvMCTSBuffer = mctsZip.readFile(mctsFile);
     const stops : string[] = [];
 
-    // TODO: update this to use csv-parse instead of csv-parser
-    Readable.from(hopZip.readAsText(STOPS_PATH))
-        .pipe(csv([
-            'stop_id',
-            'stop_code',
-            'stop_name',
-            'stop_desc',
-            'stop_lat',
-            'stop_lon',
-            'stop_url',
-            'location_type',
-            'parent_station']))
-        .on('data', (data: string): number => stops.push(data))
+    Readable.from(csvHopBuffer.toString('utf-8'))
+        .pipe(csv({
+            headers: [ 'id', null, 'name', null, 'lat', 'lon', null, null, null],
+            skipLines: 1
+        }))
+        .on('data', (data:string):number => stops.push(data))
         .on('end', () => {})
         .on('error', (error: Error) => console.log(error));
 
-    Readable.from(mctsZip.readAsText(STOPS_PATH))
-        .pipe(csv([
-            'stop_lat',
-            'stop_code',
-            'stop_lon',
-            'timepoint',
-            'stop_url',
-            'stop_id',
-            'stop_desc',
-            'stop_name',
-            'location_type',
-            'zone_id']))
+    Readable.from(csvMCTSBuffer.toString('utf-8'))
+        .pipe(csv({
+            headers: ['lat', 'code', 'lon', null, null, 'id', null, 'name', null, null],
+            skipLines: 1
+        }))
         .on('data', (data: string): number => stops.push(data))
         .on('end', async () => {
             const stopsJSON = JSON.stringify(stops);
