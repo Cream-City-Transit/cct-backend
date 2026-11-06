@@ -18,7 +18,7 @@ const MCTS_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "mcts-gtfs.zip");
 
 const HOP_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "hop-gtfs.zip");
 
-export const STOPS_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "stops.json");
+const STOPS_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "stops.json");
 
 function hash(data: Buffer): string
 {
