@@ -4,6 +4,7 @@ import express from "express";
 import cors from "cors";
 
 import routingRouter from "./routes/routing";
+import stopsRouter from "./routes/stops";
 
 const app = express();
 
@@ -19,6 +20,7 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/routes", routingRouter);
+app.use("/api/stops", stopsRouter);
 
 app.listen(PORT, () => {
     console.log(`CCT backend running on http://localhost:${PORT}`);

@@ -92,37 +92,24 @@ async function convertGTFStoJson():Promise<void>{
     const mctsZip = new AdmZip("./otp/mcts-gtfs.zip");
     const hopFile = hopZip.getEntry("stops.txt");
     const mctsFile = mctsZip.getEntry("stops.txt");
-    const csvHopBuffer = hopZip.readFile(hopFile)
-    const csvMCTSBuffer = hopZip.readFile(mctsFile)
+    const csvHopBuffer = hopZip.readFile(hopFile);
+    const csvMCTSBuffer = mctsZip.readFile(mctsFile);
     const stops : string[] = [];
 
     Readable.from(csvHopBuffer.toString('utf-8'))
-        .pipe(csv([
-            'stop_id',
-            'stop_code',
-            'stop_name',
-            'stop_desc',
-            'stop_lat',
-            'stop_lon',
-            'stop_url',
-            'location_type',
-            'parent_station']))
-        .on('data', (data: string): number => stops.push(data))
+        .pipe(csv({
+            headers: [ 'id', null, 'name', null, 'lat', 'lon', null, null, null],
+            skipLines: 1
+        }))
+        .on('data', (data:string):number => stops.push(data))
         .on('end', () => {})
         .on('error', (error: Error) => console.log(error));
 
     Readable.from(csvMCTSBuffer.toString('utf-8'))
-        .pipe(csv([
-            'stop_lat',
-            'stop_code',
-            'stop_lon',
-            'timepoint',
-            'stop_url',
-            'stop_id',
-            'stop_desc',
-            'stop_name',
-            'location_type',
-            'zone_id']))
+        .pipe(csv({
+            headers: ['lat', 'code', 'lon', null, null, 'id', null, 'name', null, null],
+            skipLines: 1
+        }))
         .on('data', (data: string): number => stops.push(data))
         .on('end', async () => {
             const stopsJSON = JSON.stringify(stops);
