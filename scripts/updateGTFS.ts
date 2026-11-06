@@ -110,16 +110,14 @@ async function fixGTFSErrors(): Promise<void> {
 
 async function convertGTFStoJson():Promise<void>{
     const csv = require('csv-parser');
-    const AdmZip = require("adm-zip");
-    const hopZip = new AdmZip("./otp/hop-gtfs.zip");
-    const mctsZip = new AdmZip("./otp/mcts-gtfs.zip");
-    const hopFile = hopZip.getEntry("stops.txt");
-    const mctsFile = mctsZip.getEntry("stops.txt");
-    const csvHopBuffer = hopZip.readFile(hopFile);
-    const csvMCTSBuffer = mctsZip.readFile(mctsFile);
+    const STOPS_PATH = "stops.txt";
+
+    const hopZip = new AdmZip(HOP_GTFS_PATH);
+    const mctsZip = new AdmZip(MCTS_GTFS_PATH);
     const stops : string[] = [];
 
-    Readable.from(csvHopBuffer.toString('utf-8'))
+    // TODO: update this to use csv-parse instead of csv-parser
+    Readable.from(hopZip.readAsText(STOPS_PATH))
         .pipe(csv({
             headers: [ 'id', null, 'name', null, 'lat', 'lon', null, null, null],
             skipLines: 1
@@ -128,7 +126,7 @@ async function convertGTFStoJson():Promise<void>{
         .on('end', () => {})
         .on('error', (error: Error) => console.log(error));
 
-    Readable.from(csvMCTSBuffer.toString('utf-8'))
+    Readable.from(mctsZip.readAsText(STOPS_PATH))
         .pipe(csv({
             headers: ['lat', 'code', 'lon', null, null, 'id', null, 'name', null, null],
             skipLines: 1
