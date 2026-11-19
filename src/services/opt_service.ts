@@ -95,6 +95,14 @@ const query = `
                                 }
                             }
 
+                            steps {
+                                relativeDirection
+                                streetName
+                                distance
+                                lat
+                                lon
+                            }
+
                             legGeometry {
                                 points
                             }
@@ -275,6 +283,15 @@ function parseRoutes(planConnection: any): RouteResult[]
                     shortName: leg.route.shortName,
                     longName: leg.route.longName,
                 } : null,
+
+                // turn-by-turn directions (OTP returns an empty list for transit legs)
+                steps: (leg.steps ?? []).map((step: any) => ({
+                    relativeDirection: step.relativeDirection,
+                    streetName: step.streetName,
+                    distance: step.distance,
+                    lat: step.lat,
+                    lon: step.lon,
+                })),
 
                 geometry: leg.legGeometry?.points ? decodeGeometry(leg.legGeometry.points) : []
             }))
