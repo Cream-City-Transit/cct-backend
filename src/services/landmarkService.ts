@@ -16,7 +16,13 @@ export async function refreshLandmarks(): Promise<void>
         area["wikidata"="Q37836"]->.milwaukee;
         
         
-        nwr(area.milwaukee)["amenity"]["name"];
+        (
+            nwr(area.milwaukee)["amenity"]["name"];
+            nwr(area.milwaukee)["tourism"]["name"];
+            nwr(area.milwaukee)["leisure"]["name"];
+            nwr(area.milwaukee)["shop"]["name"];
+            nwr(area.milwaukee)["historic"]["name"];
+        );
         
         
         out center qt;
@@ -70,6 +76,22 @@ export async function refreshLandmarks(): Promise<void>
         {
             category = "amenity";
             type = landmark.tags.amenity;
+        } else if(landmark.tags.tourism)
+        {
+            category = "tourism";
+            type = landmark.tags.tourism;
+        } else if (landmark.tags.leisure)
+        {
+            category = "leisure";
+            type = landmark.tags.leisure;
+        } else if (landmark.tags.shop)
+        {
+            category = "shop";
+            type = landmark.tags.shop;
+        } else if (landmark.tags.historic)
+        {
+            category = "historic";
+            type = landmark.tags.historic;
         }
 
         return {id: `${landmark.type}/${landmark.id}`,
