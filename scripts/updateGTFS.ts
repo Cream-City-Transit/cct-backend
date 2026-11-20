@@ -26,7 +26,8 @@ const MCTS_GTFS_PATH = path.join(OTP_DIRECTORY, "mcts-gtfs.zip");
 
 const HOP_GTFS_PATH = path.join(OTP_DIRECTORY, "hop-gtfs.zip");
 
-const STOPS_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "stops.json");
+const MCTS_STOPS_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "mcts_stops.json");
+const HOP_STOPS_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "hop_stops.json");
 
 async function getLastModified(filename: string): Promise<Date | null> {
     try {
@@ -108,36 +109,20 @@ async function fixGTFSErrors(): Promise<void> {
     console.log("GTFS errors corrected");
 }
 
-async function convertGTFStoJson():Promise<void>{
-    const csv = require('csv-parser');
-    const AdmZip = require("adm-zip");
-    const hopZip = new AdmZip("./otp/hop-gtfs.zip");
-    const mctsZip = new AdmZip("./otp/mcts-gtfs.zip");
-    const hopFile = hopZip.getEntry("stops.txt");
-    const mctsFile = mctsZip.getEntry("stops.txt");
-    const csvHopBuffer = hopZip.readFile(hopFile);
-    const csvMCTSBuffer = mctsZip.readFile(mctsFile);
-    const stops : string[] = [];
-
-    Readable.from(csvHopBuffer.toString('utf-8'))
-        .pipe(csv({
-            headers: [ 'id', null, 'name', null, 'lat', 'lon', null, null, null],
-            skipLines: 1
-        }))
-        .on('data', (data:string):number => stops.push(data))
-        .on('end', () => {})
-        .on('error', (error: Error) => console.log(error));
-
-    Readable.from(csvMCTSBuffer.toString('utf-8'))
-        .pipe(csv({
-            headers: ['lat', 'code', 'lon', null, null, 'id', null, 'name', null, null],
-            skipLines: 1
-        }))
-        .on('data', (data: string): number => stops.push(data))
-        .on('end', async () => {
-            const stopsJSON = JSON.stringify(stops);
-            await writeFile(STOPS_OUTPUT_DIRECTORY, stopsJSON);})
-        .on('error', (error: Error) => console.log(error));
+function convertGTFStoJson(file: string, path: string, headers:(string|null)[]):Promise<string[]>{
+    return new Promise((resolve, reject) => {
+        const csv = require('csv-parser');
+        const zip = new AdmZip(path);
+        const stops : string[] = [];
+        Readable.from(zip.readAsText(file))
+            .pipe(csv({
+                headers: headers,
+                skipLines: 1
+            }))
+            .on('data', (data: string): number => stops.push(data))
+            .on('end', () => resolve(stops))
+            .on('error', (error: Error) => console.log(error));
+    });
 }
 
 async function main()
@@ -152,6 +137,11 @@ async function main()
 
     const graphIsReal = await graphExists();
 
+    // temp headers for csv parser
+    const mctsHeaders = ['lat', 'code', 'lon', null, null, 'id', null, 'name', null, null];
+    const hopHeaders = ['id', null, 'name', null, 'lat', 'lon', null, null, null];
+    const STOPS_FILE = "stops.txt";
+
     const buildRequired = mctsChanged || hopChanged || !graphIsReal;
 
     if(buildRequired)
@@ -163,10 +153,15 @@ async function main()
 
         await fixGTFSErrors();
 
+        const convertedMCTS = await convertGTFStoJson(STOPS_FILE, MCTS_GTFS_PATH, mctsHeaders);
+        await writeFile(MCTS_STOPS_OUTPUT_DIRECTORY, JSON.stringify(convertedMCTS));
+
+        const convertedHop = await convertGTFStoJson(STOPS_FILE, HOP_GTFS_PATH, hopHeaders);
+        await writeFile(HOP_STOPS_OUTPUT_DIRECTORY, JSON.stringify(convertedHop));
+
         console.log("OTP Graph building...");
 
         await buildOTPGraph();
-        await convertGTFStoJson();
 
         console.log("\n GTFS update and Graph build successful!");
     }
