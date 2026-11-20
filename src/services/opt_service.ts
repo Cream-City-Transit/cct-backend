@@ -29,11 +29,11 @@ const serviceFilters: Record<string, TransitSelector> =
         },
 
         "Prowl Line": {
-            routes: ["REPLACE_WITH_PROWL_ROUTE_GTFS_ID"] //Placeholder
+            routes: ["uwm:UWM-TS"]
         },
 
         "U-PARK": {
-            routes: ["REPLACE_WITH_UPARK_ROUTE_GTFS_ID"] //Placeholder
+            routes: ["uwm:UWM-TS"]
         }
     };
 

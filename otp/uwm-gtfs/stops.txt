@@ -1,0 +1,10 @@
+stop_id,stop_name,stop_lat,stop_lon
+4106,UPARK Lot,43.09422,-87.90228
+4105,Cunningham Hall,43.07752,-87.88544
+4104,Library,43.07751,-87.87987
+4092,Sandburg Res Hall,43.07895,-87.88267
+4094,KIRC,43.07486,-87.88295
+4095,Kenilworth Sq. Apts,43.058968644,-87.885957085
+4101,Cambridge Commons Res Hall,43.06069,-87.89179
+4103,RiverView Res Hall,43.06093,-87.89538
+4093,UWM Union,43.07525,-87.88279

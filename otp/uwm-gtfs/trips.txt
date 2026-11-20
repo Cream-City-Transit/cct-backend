@@ -1,0 +1,11 @@
+route_id,service_id,trip_id,direction_id
+32514,mon-wed,p-mon-wed-nb,0
+32514,mon-wed,p-mon-wed-sb,1
+32514,thu-fri,p-thu-fri-nb,0
+32514,thu-fri,p-thu-fri-sb,1
+32514,sat,p-sat-nb,0
+32514,sat,p-sat-sb,1
+32514,sun,p-sun-nb,0
+32514,sun,p-sun-sb,1
+16206,mon-thu,u-mon-thu,0
+16206,fri,u-fri,0
