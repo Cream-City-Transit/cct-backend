@@ -1,0 +1,10 @@
+stop_id,stop_code,stop_name,stop_desc,stop_lat,stop_lon,zone_id,stop_url,location_type,parent_station,stop_timezone,wheelchair_boarding,platform_code,level_id
+4106,,UPARK Lot,,43.094219,-87.902283,,,0,,,0,,
+4105,,Cunningham Hall,,43.077518,-87.885437,,,0,,,0,,
+4104,,Library,,43.077511,-87.879868,,,0,,,0,,
+4092,,Sandburg Res Hall,,43.078949,-87.882668,,,0,,,0,,
+4094,,KIRC,,43.07486,-87.88295,,,0,,,0,,
+4095,,Kenilworth Sq. Apts,,43.058968,-87.885956,,,0,,,0,,
+4101,,Cambridge Commons Res Hall,,43.060692,-87.891792,,,0,,,0,,
+4103,,RiverView Res Hall,,43.060928,-87.895378,,,0,,,0,,
+4093,,UWM Union,,43.075249,-87.88279,,,0,,,0,,

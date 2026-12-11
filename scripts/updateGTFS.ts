@@ -1,4 +1,4 @@
-import {mkdir, writeFile, readFile, rename, rm, stat, utimes} from "node:fs/promises";
+import {mkdir, writeFile, rename, rm, stat, utimes, readFile} from "node:fs/promises";
 
 import path from "node:path";
 
@@ -8,9 +8,8 @@ import {Readable} from "node:stream";
 
 import AdmZip from "adm-zip";
 
-import csv from "csv-parser";
-
 import {parse} from "csv-parse";
+import {parse as parseSync} from "csv-parse/sync";
 import {transform} from "stream-transform";
 import {stringify} from "csv-stringify";
 
@@ -26,8 +25,11 @@ const MCTS_GTFS_PATH = path.join(OTP_DIRECTORY, "mcts-gtfs.zip");
 
 const HOP_GTFS_PATH = path.join(OTP_DIRECTORY, "hop-gtfs.zip");
 
+const UWM_GTFS_PATH = path.join(OTP_DIRECTORY, "uwm-gtfs.zip");
+
 const MCTS_STOPS_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "mcts_stops.json");
 const HOP_STOPS_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "hop_stops.json");
+const UWM_STOPS_OUTPUT_DIRECTORY = path.join(OTP_DIRECTORY, "uwm_stops.json");
 
 async function getLastModified(filename: string): Promise<Date | null> {
     try {
@@ -77,13 +79,45 @@ async function updateGtfsFeed(name: string, url: string, destination: string): P
     return true;
 }
 
+async function updateSyntheticGtfsFeed(name: string, destination: string): Promise<Boolean> {
+    console.log(`Checking ${name}...\n`);
+
+    // uwm-gtfs.zip should be generated from OTP_DIRECTORY/uwm-gtfs/
+    const dir = destination.slice(0, -4);
+
+    const sd = (parseSync(
+        await readFile(path.join(dir, "feed_info.txt")),
+        {columns: true}
+    ) as {feed_start_date?: string}[])[0]?.feed_start_date ?? "";
+    if (!/^\d{8}$/.test(sd)) throw new Error(`${name} feed_start_date "${sd}" is invalid`);
+    const startDate = new Date(
+        Number(sd.slice(0, 4)),
+        Number(sd.slice(4, 6)) - 1,
+        Number(sd.slice(6, 8))
+    );
+
+    const existingModified = await getLastModified(destination);
+    if (existingModified !== null && existingModified.getTime() >= startDate.getTime()) {
+        console.log(`${name}: No changes needed`);
+        return false;
+    }
+
+    const destZip = new AdmZip();
+    await destZip.addLocalFolderPromise(dir);
+    await destZip.writeZipPromise(destination);
+
+    console.log(`${name}: zipped files into ${destination}`);
+
+    return true;
+}
+
 async function fixGTFSErrors(): Promise<void> {
     const ROUTES_PATH = "routes.txt";
 
     const hopZip = new AdmZip(HOP_GTFS_PATH);
     const hopMtime = await getLastModified(HOP_GTFS_PATH) ?? new Date();
-    const mctsZip = new AdmZip(MCTS_GTFS_PATH);
-    const mctsMtime = await getLastModified(MCTS_GTFS_PATH) ?? new Date();
+    /*const mctsZip = new AdmZip(MCTS_GTFS_PATH);
+    const mctsMtime = await getLastModified(MCTS_GTFS_PATH) ?? new Date();*/
 
     // hop incorrectly categorized as bus
     const hopRoutesFixed = await text(
@@ -110,7 +144,7 @@ async function fixGTFSErrors(): Promise<void> {
 }
 
 function convertGTFStoJson(file: string, path: string, headers:(string|null)[]):Promise<string[]>{
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
         const csv = require('csv-parser');
         const zip = new AdmZip(path);
         const stops : string[] = [];
@@ -125,30 +159,31 @@ function convertGTFStoJson(file: string, path: string, headers:(string|null)[]):
     });
 }
 
-async function main()
-{
+async function main() {
     console.log("Starting static GTFS update...");
 
     await mkdir(OTP_DIRECTORY, { recursive: true });
 
     const mctsChanged = await updateGtfsFeed("MCTS GTFS", MCTS_GTFS_URL, MCTS_GTFS_PATH);
 
-    const hopChanged = await updateGtfsFeed("HOP GTFS", HOP_GTFS_URL, HOP_GTFS_PATH);
+    const hopChanged = await updateGtfsFeed("Hop GTFS", HOP_GTFS_URL, HOP_GTFS_PATH);
+
+    const uwmChanged = await updateSyntheticGtfsFeed("Prowl Line GTFS", UWM_GTFS_PATH);
 
     const graphIsReal = await graphExists();
 
     // temp headers for csv parser
     const mctsHeaders = ['lat', 'code', 'lon', null, null, 'id', null, 'name', null, null];
     const hopHeaders = ['id', null, 'name', null, 'lat', 'lon', null, null, null];
+	const uwmHeaders = ['id', 'name', 'lat', 'lon'];
     const STOPS_FILE = "stops.txt";
 
-    const buildRequired = mctsChanged || hopChanged || !graphIsReal;
+    const buildRequired = mctsChanged || hopChanged || uwmChanged || !graphIsReal;
 
-    if(buildRequired)
-    {
-        if(mctsChanged || hopChanged)
+    if (buildRequired) {
+        if (mctsChanged || hopChanged || uwmChanged)
             console.log("One or more gtfs feeds updated");
-        if(!graphIsReal)
+        if (!graphIsReal)
             console.log("Graph does not exist yet");
 
         await fixGTFSErrors();
@@ -159,16 +194,15 @@ async function main()
         const convertedHop = await convertGTFStoJson(STOPS_FILE, HOP_GTFS_PATH, hopHeaders);
         await writeFile(HOP_STOPS_OUTPUT_DIRECTORY, JSON.stringify(convertedHop));
 
+		const convertedUWM = await convertGTFStoJson(STOPS_FILE, UWM_GTFS_PATH, uwmHeaders);
+		await writeFile(UWM_STOPS_OUTPUT_DIRECTORY, JSON.stringify(convertedUWM));
+
         console.log("OTP Graph building...");
 
         await buildOTPGraph();
 
         console.log("\n GTFS update and Graph build successful!");
-    }
-    else
-    {
-        console.log("No changes needed");
-    }
+    } else console.log("No changes needed");
 }
 
 main().catch((err: unknown) => {(console.error("GTFS update failed: " + err));  process.exitCode = 1;});
