@@ -14,7 +14,6 @@ import {transform} from "stream-transform";
 import {stringify} from "csv-stringify";
 
 import {text} from "node:stream/consumers";
-import csv from "csv-parser";
 
 const MCTS_GTFS_URL = "https://kamino.mcts.org/gtfs/google_transit.zip";
 
@@ -117,8 +116,8 @@ async function fixGTFSErrors(): Promise<void> {
 
     const hopZip = new AdmZip(HOP_GTFS_PATH);
     const hopMtime = await getLastModified(HOP_GTFS_PATH) ?? new Date();
-    const mctsZip = new AdmZip(MCTS_GTFS_PATH);
-    const mctsMtime = await getLastModified(MCTS_GTFS_PATH) ?? new Date();
+    /*const mctsZip = new AdmZip(MCTS_GTFS_PATH);
+    const mctsMtime = await getLastModified(MCTS_GTFS_PATH) ?? new Date();*/
 
     // hop incorrectly categorized as bus
     const hopRoutesFixed = await text(
@@ -145,7 +144,7 @@ async function fixGTFSErrors(): Promise<void> {
 }
 
 function convertGTFStoJson(file: string, path: string, headers:(string|null)[]):Promise<string[]>{
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
         const csv = require('csv-parser');
         const zip = new AdmZip(path);
         const stops : string[] = [];
